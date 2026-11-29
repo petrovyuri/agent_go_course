@@ -148,8 +148,8 @@ func buildAgent(ctx context.Context) (agent, error) {
 //
 // Узлы и поток данных (по графу везде ходит история []*schema.Message):
 //
-//	START → agent ─┬─(есть вызовы?)→ exec → respond → done_after → END
-//	               └─(нет вызовов)──────────────────→ done       → END
+//	START → agent ─┬─ есть вызовы → exec → respond ─┐
+//	               └─ нет вызовов ──────────────────┴→ done → END
 func compileGraph(ctx context.Context, withTools model.ToolCallingChatModel, toolsNode *compose.ToolsNode) (agent, error) {
 	// Узел "agent": модель смотрит на историю и решает — ответить сразу
 	// или попросить вызвать инструмент. Её ответ дописываем в историю.
@@ -183,9 +183,8 @@ func compileGraph(ctx context.Context, withTools model.ToolCallingChatModel, too
 		return append(msgs, resp), nil
 	})
 
-	// Узлы "done"/"done_after": достаём из истории последнее сообщение — это и
-	// есть готовый ответ. Их два, потому что в один узел графа нельзя войти из
-	// двух разных мест, а финал у нас два: после agent и после respond.
+	// В узел "done" попадаем сразу после "agent" или после "respond".
+	// В обоих случаях последнее сообщение в истории — готовый ответ модели.
 	lastMessage := func(_ context.Context, msgs []*schema.Message) (*schema.Message, error) {
 		return msgs[len(msgs)-1], nil
 	}
@@ -204,7 +203,6 @@ func compileGraph(ctx context.Context, withTools model.ToolCallingChatModel, too
 	add(g.AddLambdaNode("exec", execNode))
 	add(g.AddLambdaNode("respond", respondNode))
 	add(g.AddLambdaNode("done", compose.InvokableLambda(lastMessage)))
-	add(g.AddLambdaNode("done_after", compose.InvokableLambda(lastMessage)))
 
 	// Ветвление после "agent": есть вызовы инструментов — идём в "exec";
 	// нет — ответ уже готов, идём в "done".
@@ -221,9 +219,8 @@ func compileGraph(ctx context.Context, withTools model.ToolCallingChatModel, too
 	add(g.AddEdge(compose.START, "agent"))
 	add(g.AddBranch("agent", branch))
 	add(g.AddEdge("exec", "respond"))
-	add(g.AddEdge("respond", "done_after"))
+	add(g.AddEdge("respond", "done"))
 	add(g.AddEdge("done", compose.END))
-	add(g.AddEdge("done_after", compose.END))
 
 	if addErr != nil {
 		return nil, fmt.Errorf("сборка графа: %w", addErr)
