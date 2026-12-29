@@ -63,7 +63,7 @@ func run() error {
 		return errors.New("модели не найдены")
 	}
 
-	fmt.Println("\nОкружение готово. Можно идти в урок 1.5.")
+	fmt.Println("\nОкружение готово. Можно идти в урок 1.6.")
 	return nil
 }
 

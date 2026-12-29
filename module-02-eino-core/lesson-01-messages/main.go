@@ -25,7 +25,7 @@ const (
 func main() {
 	ctx := context.Background()
 
-	// Создаём модель (подробно — в уроке 1.5).
+	// Создаём модель (подробно — в уроке 1.6).
 	chatModel, err := ollama.NewChatModel(ctx, &ollama.ChatModelConfig{
 		BaseURL: ollamaBaseURL,
 		Model:   modelName,
